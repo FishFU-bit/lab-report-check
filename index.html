@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验报告自检助手 · 演示</title>
+<meta name="description" content="按课程规则核对实验报告的数值、单位与证据位置，输出可下载的复查清单。文件仅在本地浏览器解析。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">课程知识服务与智能助学 · 智能任务创新赛道</p>
+    <h1>实验报告自检助手</h1>
+    <p class="lede">输入一份 Word 实验报告和一份 CSV 原始记录，按课程规则核对编号、数值、单位与测定条件，输出带证据位置的复查清单。</p>
+    <ul class="facts">
+      <li><strong>本地运行</strong>文件在你的浏览器里解析，不上传任何服务器</li>
+      <li><strong>确定性核算</strong>数值由脚本复算，结论可重复、可回溯到记录行</li>
+      <li><strong>与线上一致</strong>判定顺序、容差和提示文案与千问办公内的同名技能相同</li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="panel notice">
+    <p>本页是千问办公内 <code>lab-report-check</code> 技能的<b>演示镜像</b>，用于评审快速体验判定逻辑；正式版在千问办公中运行，可调用同一套脚本处理成批任务。演示页不含模型生成内容，结果完全由规则计算得出。</p>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab is-active" data-mode="dye" role="tab" aria-selected="true">染料化学（分光光度法）</button>
+      <button class="tab" data-mode="course" role="tab" aria-selected="false">课程规则（可编辑）</button>
+    </div>
+
+    <!-- 染料化学 -->
+    <div class="mode" data-panel="dye">
+      <p class="hint">样例来自模拟数据：五组标准点 S1–S5、一条光谱扫描，以及一个未知样 U1。</p>
+      <div class="samples">
+        <button class="sample" data-case="dye_draft">① 完整记录 ＋ 初稿</button>
+        <button class="sample" data-case="dye_fixed">② 完整记录 ＋ 修正版</button>
+        <button class="sample" data-case="dye_missing">③ 缺定容量 ＋ 初稿</button>
+      </div>
+      <div class="picker">
+        <label class="file">
+          <span>报告（.docx）</span>
+          <input type="file" id="dye-report" accept=".docx">
+          <em id="dye-report-name">未选择</em>
+        </label>
+        <label class="file">
+          <span>原始记录（.csv）</span>
+          <input type="file" id="dye-raw" accept=".csv,text/csv">
+          <em id="dye-raw-name">未选择</em>
+        </label>
+      </div>
+      <button class="run" data-run="dye">开始核对</button>
+    </div>
+
+    <!-- 课程规则 -->
+    <div class="mode" data-panel="course" hidden>
+      <p class="hint">换一门课只需要改规则：<code>left</code> 与 <code>right</code> 写原始表的列名，<code>operation</code> 取 <code>ratio</code>（相除）或 <code>product</code>（相乘），<code>tolerance</code> 是该单位下的绝对误差。演示用的是单摆周期。</p>
+      <div class="samples">
+        <button class="sample" data-case="pen_draft">① 初稿（误填 40.2 s）</button>
+        <button class="sample" data-case="pen_fixed">② 修正版（2.01 s）</button>
+        <button class="sample" data-case="pen_missing">③ 缺全振动次数</button>
+        <button class="sample" data-case="pen_fraction">④ 次数非整数</button>
+      </div>
+      <label class="rule">
+        <span>课程规则（JSON）</span>
+        <textarea id="rule-json" spellcheck="false" rows="14"></textarea>
+      </label>
+      <div class="picker">
+        <label class="file">
+          <span>报告（.docx）</span>
+          <input type="file" id="course-report" accept=".docx">
+          <em id="course-report-name">未选择</em>
+        </label>
+        <label class="file">
+          <span>原始记录（.csv）</span>
+          <input type="file" id="course-raw" accept=".csv,text/csv">
+          <em id="course-raw-name">未选择</em>
+        </label>
+      </div>
+      <button class="run" data-run="course">开始核对</button>
+    </div>
+
+    <p class="error" id="error" hidden></p>
+  </section>
+
+  <section class="panel result" id="result" hidden>
+    <div class="result-head">
+      <div>
+        <h2>复查清单</h2>
+        <p class="meta" id="result-meta"></p>
+      </div>
+      <div class="actions">
+        <button class="ghost" id="copy">复制 Markdown</button>
+        <button class="ghost" id="download">下载 .md</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="table-wrap">
+      <table id="result-table"></table>
+    </div>
+    <p class="foot" id="result-foot"></p>
+  </section>
+
+  <section class="panel notes">
+    <h2>这个助手做什么、不做什么</h2>
+    <div class="notes-grid">
+      <div>
+        <h3>做</h3>
+        <ul>
+          <li>按编号把报告表格与原始记录对齐，指到具体行；</li>
+          <li>用课程规则复算浓度、周期等数值，给容差判断；</li>
+          <li>识别缺项、单位不符、条件不一致，并说明缺什么。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>不做</h3>
+        <ul>
+          <li>不替学生改写报告，只给证据和下一步；</li>
+          <li>不给实验结论、不做开放性讨论、不打分；</li>
+          <li>不处理照片、手写稿和自由排版的报告。</li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot">结论仅覆盖已配置的规则；学生自行修改报告，教师负责评价。样例均为模拟数据，不含真实学生信息。</p>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>实验报告自检助手 · 演示镜像</span>
+    <span>规则与线上脚本同源，判定可复现</span>
+  </div>
+</footer>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
