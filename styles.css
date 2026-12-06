@@ -387,9 +387,38 @@ td.status.lack { color: var(--lack); }
   flex-wrap: wrap;
 }
 
+@media (max-width: 720px) {
+  .table-wrap { overflow: visible; }
+  table, thead, tbody, tr, td {
+    display: block;
+    width: auto !important;
+    table-layout: auto;
+  }
+  thead { display: none; }
+  tr {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #fbfcfb;
+  }
+  td { border: 0; padding: 2px 0; }
+  td:nth-child(1) { font-weight: 600; font-size: 14.5px; }
+  td:nth-child(2)::before { content: "编号 "; color: var(--muted); font-weight: 400; }
+  td:nth-child(3) { margin: 6px 0 8px; }
+  td:nth-child(3)::before { content: "状态 "; color: var(--muted); font-weight: 400; }
+  td:nth-child(4) { margin-bottom: 8px; }
+  td:nth-child(4)::before { content: "证据"; display: block; color: var(--muted); font-size: 12.5px; }
+  td:nth-child(5)::before { content: "下一步"; display: block; color: var(--muted); font-size: 12.5px; }
+  td.status { display: inline-block; white-space: normal; }
+}
+
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 28px); }
   .hero { padding: 36px 0 24px; }
   .panel { padding: 18px; }
   .run { width: 100%; }
+  .result-head { gap: 10px; }
+  .actions { width: 100%; }
+  .actions .ghost { flex: 1; }
 }
