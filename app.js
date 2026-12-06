@@ -124,7 +124,7 @@
 
   /* ---------------- 载入样例 ---------------- */
 
-  function loadSample(key, autoRun) {
+  function loadSample(key, autoRun, options) {
     var sample = SAMPLES[key];
     if (!sample) return Promise.resolve();
     var target = state[sample.mode];
@@ -147,7 +147,7 @@
       nameEl(sample.mode, 'raw').textContent = sample.csv;
       setError('');
       if (autoRun !== false) {
-        run(sample.mode);
+        run(sample.mode, options);
       }
     }).catch(function (error) {
       if (location.protocol === 'file:') {
@@ -166,7 +166,7 @@
     return 'lack';
   }
 
-  function renderDye(results, meta) {
+  function renderDye(results, meta, scroll) {
     var counts = core.counts(results);
     renderChips(counts);
     var table = $('#result-table');
@@ -196,10 +196,10 @@
       body.appendChild(tr);
     });
     table.appendChild(body);
-    showResult(meta, '结论仅覆盖模板中的配置规则。学生自行修改报告，教师负责评价。');
+    showResult(meta, '结论仅覆盖模板中的配置规则。学生自行修改报告，教师负责评价。', scroll);
   }
 
-  function renderCourse(results, meta) {
+  function renderCourse(results, meta, scroll) {
     var counts = core.counts(results);
     renderChips(counts);
     var table = $('#result-table');
@@ -227,7 +227,7 @@
       body.appendChild(tr);
     });
     table.appendChild(body);
-    showResult(meta, '配置适用于两个正数参与的逐组计算；公式、单位与容差应由使用课程确认。');
+    showResult(meta, '配置适用于两个正数参与的逐组计算；公式、单位与容差应由使用课程确认。', scroll);
   }
 
   function renderChips(counts) {
@@ -241,18 +241,19 @@
     });
   }
 
-  function showResult(meta, foot) {
+  function showResult(meta, foot, scroll) {
     $('#result-meta').textContent = meta;
     $('#result-foot').textContent = foot;
     resultPanel.hidden = false;
-    if (resultPanel.scrollIntoView) {
+    if (scroll && resultPanel.scrollIntoView) {
       resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }
 
   /* ---------------- 运行 ---------------- */
 
-  function run(mode) {
+  function run(mode, options) {
+    var scroll = !(options && options.scroll === false);
     var target = state[mode];
     setError('');
     if (!target.reportBytes || !target.rawText) {
@@ -272,7 +273,7 @@
         state.lastMarkdown = core.markdownDye(results);
         state.lastFileName = (target.caseName || '染料化学') + '_自检清单.md';
         renderDye(results, '输入：' + target.reportName + ' ＋ ' + target.rawName +
-          ' · 规则：五个标准点 + 光谱选峰 + 未知样条件');
+          ' · 规则：五个标准点 + 光谱选峰 + 未知样条件', scroll);
       } else {
         var rule;
         try {
@@ -287,7 +288,7 @@
         var op = rule.operation === 'product' ? '×' : '÷';
         renderCourse(courseResults, '输入：' + target.reportName + ' ＋ ' + target.rawName +
           ' · 规则：' + rule.title + '（' + rule.left + ' ' + op + ' ' + rule.right +
-          '，单位 ' + rule.unit + '，容差 ±' + rule.tolerance + '）');
+          '，单位 ' + rule.unit + '，容差 ±' + rule.tolerance + '）', scroll);
       }
       resultPanel.hidden = false;
     }).catch(function (error) {
@@ -359,13 +360,14 @@
   var params = new URLSearchParams(location.search);
   var wanted = params.get('case');
   var wantedMode = params.get('mode');
+  var keepPosition = { scroll: false };
   if (wantedMode === 'course' || (wanted && SAMPLES[wanted] && SAMPLES[wanted].mode === 'course')) {
     switchMode('course');
-    loadSample(wanted && SAMPLES[wanted] ? wanted : 'pen_draft', true);
+    loadSample(wanted && SAMPLES[wanted] ? wanted : 'pen_draft', true, keepPosition);
   } else if (wanted && SAMPLES[wanted]) {
     switchMode(SAMPLES[wanted].mode);
-    loadSample(wanted, true);
+    loadSample(wanted, true, keepPosition);
   } else {
-    loadSample('dye_draft', true);
+    loadSample('dye_draft', true, keepPosition);
   }
 })();
